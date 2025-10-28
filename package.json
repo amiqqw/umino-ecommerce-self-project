@@ -61,6 +61,7 @@
     "react-toastify": "^10.0.5",
     "sass": "^1.75.0",
     "shortid": "^2.2.16",
-    "styled-components": "^6.1.8"
+    "styled-components": "^6.1.8",
+    "tailwind": "^4.0.0"
   }
 }
