@@ -1,0 +1,12 @@
+/* Tailwind CSS v4 entry.
+   Theme/config is done CSS-first here (no tailwind.config.js needed). */
+@import "tailwindcss";
+
+/* Tell Tailwind where to look for class names. Paths are relative to this file. */
+@source "../**/*.{html,js,jsx}";
+
+/* Example: customize the theme here if needed.
+@theme {
+  --color-brand: #00d1b2;
+}
+*/

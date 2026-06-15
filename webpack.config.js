@@ -1,68 +1,45 @@
-const MiniCssExtractPlugin = require("mini-css-extract-plugin");
-const { CleanWebpackPlugin } = require("clean-webpack-plugin");
 const path = require("path");
 const fs = require("fs");
+const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
-const WebpackConcatPlugin = require("webpack-concat-files-plugin");
 const CopyPlugin = require("copy-webpack-plugin");
-const webpack = require("webpack");
 
-const jsArr = [
-  path.resolve(__dirname, "src/js/ssm.min.js"),
-  path.resolve(__dirname, "src/js/script.js"),
-];
+const SRC = path.resolve(__dirname, "src");
 
-const files = fs.readdirSync(path.join(__dirname, "src"));
-
-const templatesFiles =
-  files.filter((el) => /\.html$/.test(el) && el !== "index.html") || [];
+// All *.html files inside src/ become separate pages.
+const htmlPages = fs
+  .readdirSync(SRC)
+  .filter((file) => file.endsWith(".html"));
 
 module.exports = (env, argv) => {
   const isProduction = argv.mode === "production";
+
   const plugins = [
     new MiniCssExtractPlugin({ filename: "css/style.css" }),
-    new WebpackConcatPlugin({
-      allowOptimization: true,
-      bundles: [
-        {
-          src: jsArr,
-          dest: "./public/js/script.js",
-        },
-      ],
-    }),
+
+    // One HtmlWebpackPlugin per page; JS + CSS are injected automatically.
+    ...htmlPages.map(
+      (file) =>
+        new HtmlWebpackPlugin({
+          filename: file,
+          template: path.resolve(SRC, file),
+          inject: "body",
+        })
+    ),
   ];
 
-  if (!isProduction) {
-    plugins.push(
-      new HtmlWebpackPlugin({
-        template: path.resolve(__dirname, "src/index.html"),
-        inject: false,
-      }),
-      new webpack.HotModuleReplacementPlugin()
-    );
-
-    templatesFiles.length &&
-      templatesFiles.map((item) => {
-        plugins.push(
-          new HtmlWebpackPlugin({
-            filename: `${item}`,
-            template: path.resolve(__dirname, `src/${item}`),
-            inject: false,
-          })
-        );
-      });
-  }
   if (isProduction) {
+    // Copy static assets (images, fonts, favicon, ...) into the build.
     plugins.push(
-      new CleanWebpackPlugin(),
       new CopyPlugin({
         patterns: [
           {
             from: "**/*",
-            context: path.resolve(__dirname, "src"),
+            context: SRC,
             globOptions: {
-              ignore: ["**/*.{js,jsx,scss}"],
+              ignore: ["**/*.{js,jsx,scss,html}"],
             },
+            noErrorOnMissing: true,
           },
         ],
       })
@@ -70,21 +47,22 @@ module.exports = (env, argv) => {
   }
 
   return {
-    mode: argv.mode,
-
-    stats: {
-      loggingDebug: ["sass-loader"],
-    },
+    mode: isProduction ? "production" : "development",
     entry: {
-      index: ["./src/js/app/index.jsx", "./src/scss/style.scss"],
+      index: [
+        "./src/js/app/index.jsx",
+        "./src/scss/style.scss",
+        "./src/css/tailwind.css",
+      ],
     },
     output: {
-      path: __dirname + "/public",
+      path: path.resolve(__dirname, "public"),
       filename: "js/[name].js",
+      clean: true,
     },
-    devtool: isProduction ? "source-map" : "source-map",
+    devtool: isProduction ? "source-map" : "eval-cheap-module-source-map",
     resolve: {
-      extensions: ["*", ".js", ".jsx"],
+      extensions: [".js", ".jsx"],
     },
     module: {
       rules: [
@@ -102,22 +80,37 @@ module.exports = (env, argv) => {
           },
         },
         {
+          test: /\.css$/,
+          use: [
+            MiniCssExtractPlugin.loader,
+            { loader: "css-loader", options: { url: false } },
+            "postcss-loader",
+          ],
+        },
+        {
           test: /\.scss$/,
           use: [
-            {
-              loader: MiniCssExtractPlugin.loader,
-            },
+            MiniCssExtractPlugin.loader,
             {
               loader: "css-loader",
-              options: {
-                url: false,
-              },
+              // Assets are referenced by relative paths and served/copied
+              // as-is, so we don't resolve url() through webpack.
+              options: { url: false },
             },
             {
               loader: "sass-loader",
               options: {
                 sassOptions: {
                   outputStyle: isProduction ? "compressed" : "expanded",
+                  // The SCSS still uses legacy @import; silence the noise.
+                  silenceDeprecations: [
+                    "import",
+                    "global-builtin",
+                    "color-functions",
+                    "legacy-js-api",
+                    "slash-div",
+                    "if-function",
+                  ],
                 },
               },
             },
@@ -129,21 +122,16 @@ module.exports = (env, argv) => {
     plugins,
 
     devServer: {
-      static: {
-        directory: path.join(__dirname, "src"),
-      },
+      static: { directory: SRC },
       client: {
-        overlay: {
-          errors: true,
-          warnings: false,
-        },
-        progress: false,
-        logging: "none",
+        overlay: { errors: true, warnings: false },
       },
       compress: true,
       port: 9000,
       open: true,
-      hot: false,
+      hot: true,
     },
+
+    performance: { hints: false },
   };
 };

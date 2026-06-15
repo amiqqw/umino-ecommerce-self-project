@@ -58,7 +58,7 @@
   font: #{$w} $s $f;
 }
 
-@mixin cssvars($css_variables, $prefix: beetroot) {
+@mixin cssvars($css_variables, $prefix: app) {
   :root {
     @each $name, $value in $css_variables {
       --#{$prefix}-#{$name}: #{$value};
@@ -66,10 +66,10 @@
   }
 }
 
-@function cssvar($name, $prefix: beetroot) {
+@function cssvar($name, $prefix: app) {
   @return var(--#{$prefix}-#{$name});
 }
 
-@mixin cssvar($name, $value: "", $prefix: beetroot) {
+@mixin cssvar($name, $value: "", $prefix: app) {
   --#{$prefix}-#{$name}: #{$value};
 }
