@@ -1,74 +1,95 @@
-# React + SCSS Webpack Starter
+# Mini Request System
 
-Лёгкий стартовый шаблон на **webpack 5**, **React 19**, **SCSS** и **Tailwind CSS v4**.
-React — основная часть шаблона: приложение монтируется в `#root` на `index.html`.
+Спрощена система подачі та обробки заявок з перемиканням ролей **User / Manager**.
+Тестове завдання для позиції Frontend Developer.
 
-## Требования
+Стек: **React 19**, **Tailwind CSS v4**, **webpack 5**. Стан — React-хуки
+(`useState` / `useEffect`), дані зберігаються у **localStorage**.
 
-- Node.js 18+ (проверено на Node 22)
+## Демо
 
-## Установка
+- Live: _додайте сюди посилання на Vercel після деплою_
+- GitHub: _додайте сюди посилання на репозиторій_
+
+## Функціонал
+
+**User (користувач)**
+
+- Створення заявки (Title + Description), валідація поля Title
+- Перегляд списку своїх заявок (назва, опис, статус, дата)
+- Редагування заявки, доки її статус `new`
+- Видалення заявки
+
+**Manager (менеджер)**
+
+- Перегляд усіх заявок (ID, Title, Description, Status, дата)
+- Зміна статусу за правилом `new → in progress → done`
+- Фільтрація за статусом: всі / new / in progress / done
+- Сортування: спочатку нові / спочатку старі
+
+Обрана роль і список заявок зберігаються в localStorage і переживають
+перезавантаження сторінки.
+
+## Запуск
+
+Потрібен Node.js 18+ (перевірено на Node 22).
 
 ```bash
 npm install
+npm start        # dev-сервер з HMR на http://localhost:9000
+npm run build    # продакшен-збірка у папку public/
 ```
 
-## Команды
+## Деплой на Vercel
 
-```bash
-npm start      # dev-сервер с HMR на http://localhost:9000 (откроется сам)
-npm run build  # продакшен-сборка в папку public/
+Проєкт містить `vercel.json` з налаштуваннями:
+
+```json
+{ "buildCommand": "npm run build", "outputDirectory": "public" }
 ```
 
-## Структура
+Кроки: запушити репозиторій на GitHub → на vercel.com натиснути
+**Add New → Project** → імпортувати репозиторій → Deploy. Команда збірки й
+папка з результатом підхопляться з `vercel.json` автоматично.
+
+## Структура проєкту
 
 ```
 src/
-  index.html          # главная страница, React монтируется в #root
-  about.html          # пример обычной (не-React) страницы
-  favicon.ico
-  i/                  # картинки
-  fonts/              # шрифты
-  js/app/             # React-приложение
-    index.jsx         # точка входа: createRoot + Router
-    App.jsx
+  index.html              # сторінка з <div id="root">
+  css/tailwind.css        # точка входу Tailwind
+  scss/                   # базові стилі (normalize/reset, шрифти)
+  js/app/
+    index.jsx             # точка входу React (createRoot)
+    App.jsx               # кореневий компонент: стан + перемикання ролей
+    constants.js          # статуси, переходи статусів, формат дати
+    hooks/
+      useLocalStorage.js  # хук-обгортка над useState + localStorage
     components/
-    styles/           # JS-стили (emotion), цвета, медиа-запросы
-  scss/               # SCSS: base + адаптивные layouts
-    style.scss        # главный файл стилей
+      RequestForm.jsx     # форма створення/редагування (controlled inputs)
+      RequestCard.jsx     # картка заявки
+      StatusBadge.jsx     # кольоровий бейдж статусу
+    views/
+      UserView.jsx        # екран користувача
+      ManagerView.jsx     # екран менеджера (фільтр + сортування)
 ```
 
-## Как это работает
+## Архітектура (коротко)
 
-- Точка входа — `src/js/app/index.jsx` (React) + `src/scss/style.scss`.
-- `HtmlWebpackPlugin` сам подставляет собранные JS и CSS в каждую `*.html`
-  из `src/` — руками подключать `<script>`/`<link>` не нужно.
-- React монтируется только на страницах, где есть `<div id="root"></div>`.
-  Чтобы добавить React на другую страницу — просто добавь туда этот `div`.
-- Картинки/шрифты подключаются относительными путями: в dev их отдаёт
-  dev-сервер из `src/`, в продакшене они копируются в `public/`.
+Увесь стан живе в `App` (єдине джерело правди): масив `requests` і поточна
+`role`. Дочірні компоненти отримують дані та колбеки через props і повертають
+зміни нагору (однонаправлений потік даних). Збереження у localStorage винесено
+в перевикористовуваний хук `useLocalStorage`. Бізнес-правила статусів зібрані в
+`constants.js`, тож логіка не розповзається по компонентах.
 
-## Tailwind CSS v4
+## Модель даних
 
-Tailwind подключён рядом со SCSS — обе системы попадают в один `public/css/style.css`.
-
-- Точка входа Tailwind — `src/css/tailwind.css` (`@import "tailwindcss";`).
-- Конфиг — CSS-first, без `tailwind.config.js`. Настройка темы — через `@theme`
-  прямо в `src/css/tailwind.css`, плагин PostCSS — в `postcss.config.js`.
-- Класс ищутся по `@source "../**/*.{html,js,jsx}"`, так что utility-классы
-  в `.jsx` и `.html` подхватываются автоматически (неиспользуемые отсекаются).
-
-Просто пиши классы в разметке, например:
-
-```jsx
-<button className="rounded-lg bg-emerald-500 px-4 py-2 hover:bg-emerald-600">
-  Кнопка
-</button>
+```js
+{
+  id: "uuid",
+  title: "string",
+  description: "string",
+  status: "new" | "in progress" | "done",
+  createdAt: 1718000000000  // timestamp
+}
 ```
-
-Рабочий пример уже есть в `src/js/app/App.jsx`.
-
-## Новая страница
-
-1. Создай `src/contact.html` (можно с `<div id="root"></div>` для React).
-2. Перезапусти `npm start` — webpack подхватит новый `*.html` автоматически.

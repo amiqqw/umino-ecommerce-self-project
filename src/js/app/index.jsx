@@ -1,17 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter as Router } from "react-router-dom";
 import App from "./App";
 
-// Mount only on pages that actually have a #root element.
 const container = document.getElementById("root");
 
 if (container) {
   ReactDOM.createRoot(container).render(
     <React.StrictMode>
-      <Router>
-        <App />
-      </Router>
+      <App />
     </React.StrictMode>
   );
 }

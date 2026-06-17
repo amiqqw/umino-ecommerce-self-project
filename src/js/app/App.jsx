@@ -1,23 +1,92 @@
-import { Wrap } from "./styles/app";
-import Button from "./components/Button";
+import { useLocalStorage } from "./hooks/useLocalStorage";
+import UserView from "./views/UserView";
+import ManagerView from "./views/ManagerView";
 
 const App = () => {
-  return (
-    <Wrap>
-      <h1>Hello React</h1>
-      <Button />
+  // Роль и заявки храним в localStorage, чтобы переживали перезагрузку.
+  const [role, setRole] = useLocalStorage("role", "user");
+  const [requests, setRequests] = useLocalStorage("requests", []);
 
-      {/* Tailwind demo: these classes prove Tailwind is wired in. */}
-      <div className="mt-6 rounded-xl bg-slate-800 p-6 text-white shadow-lg">
-        <p className="text-lg font-semibold">Tailwind работает 🎉</p>
-        <p className="mt-1 text-sm text-slate-300">
-          Этот блок стилизован utility-классами Tailwind v4.
-        </p>
-        <button className="mt-4 rounded-lg bg-emerald-500 px-4 py-2 font-medium transition-colors hover:bg-emerald-400">
-          Кнопка на Tailwind
-        </button>
+  const addRequest = (title, description) => {
+    const newRequest = {
+      id: crypto.randomUUID(),
+      title,
+      description,
+      status: "new",
+      createdAt: Date.now(),
+    };
+    setRequests((prev) => [newRequest, ...prev]);
+  };
+
+  const editRequest = (id, title, description) => {
+    setRequests((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, title, description } : r))
+    );
+  };
+
+  const updateStatus = (id, status) => {
+    setRequests((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status } : r))
+    );
+  };
+
+  const deleteRequest = (id) => {
+    setRequests((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="mx-auto max-w-3xl p-6">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold">Mini Request System</h1>
+            <p className="text-sm text-slate-500">
+              Role: {role === "user" ? "User" : "Manager"}
+            </p>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => setRole("user")}
+              className={`rounded-lg px-4 py-2 font-medium ${
+                role === "user"
+                  ? "bg-emerald-500 text-white"
+                  : "bg-slate-200 text-slate-700"
+              }`}
+            >
+              User
+            </button>
+            <button
+              onClick={() => setRole("manager")}
+              className={`rounded-lg px-4 py-2 font-medium ${
+                role === "manager"
+                  ? "bg-emerald-500 text-white"
+                  : "bg-slate-200 text-slate-700"
+              }`}
+            >
+              Manager
+            </button>
+          </div>
+        </header>
+
+        <main>
+          {role === "user" ? (
+            <UserView
+              requests={requests}
+              onCreate={addRequest}
+              onEdit={editRequest}
+              onDelete={deleteRequest}
+            />
+          ) : (
+            <ManagerView
+              requests={requests}
+              onUpdateStatus={updateStatus}
+              onDelete={deleteRequest}
+            />
+          )}
+        </main>
       </div>
-    </Wrap>
+    </div>
   );
 };
 
