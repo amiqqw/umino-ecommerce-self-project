@@ -37,7 +37,7 @@ module.exports = (env, argv) => {
             from: "**/*",
             context: SRC,
             globOptions: {
-              ignore: ["**/*.{js,jsx,scss,html}"],
+              ignore: ["**/*.{js,jsx,scss,html,css}"],
             },
             noErrorOnMissing: true,
           },

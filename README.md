@@ -52,7 +52,7 @@ src/
 
 Tailwind подключён рядом со SCSS — обе системы попадают в один `public/css/style.css`.
 
-- Точка входа Tailwind — `src/css/tailwind.css` (`@import "tailwindcss";`).
+- Точка входа Tailwind — `src/css/tailwind.css`. Утилиты импортируются вне CSS-слоёв, чтобы побеждать legacy SCSS-ресет по специфичности.
 - Конфиг — CSS-first, без `tailwind.config.js`. Настройка темы — через `@theme`
   прямо в `src/css/tailwind.css`, плагин PostCSS — в `postcss.config.js`.
 - Класс ищутся по `@source "../**/*.{html,js,jsx}"`, так что utility-классы
